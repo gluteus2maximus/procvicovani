@@ -217,6 +217,20 @@ body{transition:background-color .3s}
 .wbtn{background:var(--card);box-shadow:var(--shadow);border-radius:16px;padding:12px 18px;font-size:28px;font-weight:900;transition:transform .08s}
 .ord-line .wbtn{background:#f6f2ea}
 .wbtn:active{transform:translateY(2px) scale(.99)}
+.wbtn.veta{font-size:21px;font-weight:800;text-align:left;width:100%;line-height:1.3}
+/* 2. třída – obrázky v matematice */
+.qtext.small{font-size:36px} .qtext.long.mid{text-align:center;font-size:38px;font-weight:900}
+.qbox{display:inline-block;min-width:1.7em;border:3px solid var(--math);border-radius:12px;color:var(--math);line-height:1.2}
+.osa{display:block;width:100%;height:auto}
+.pyr{display:inline-block;font-size:32px;line-height:1} .pyr>div{display:flex;justify-content:center}
+.pc{width:2.5em;height:1.7em;border:2px solid var(--ink);margin:-1px;display:flex;align-items:center;justify-content:center}
+.pc.q,.sud i.q{background:var(--math);color:#fff}
+.tel{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:center;font-size:64px;line-height:1} .tel svg{width:1em;height:1.125em;flex:none} .tel.big{font-size:130px}
+.sud{display:inline-grid;grid-template-columns:repeat(6,46px);border:4px solid var(--ink);font-size:26px;line-height:1}
+.sud i{font-style:normal;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid #bdb6a8} .sud i.br{border-right:4px solid var(--ink)} .sud i.bb{border-bottom:4px solid var(--ink)}
+.choices.six{grid-template-columns:repeat(6,1fr)}
+@media (min-width:641px) and (max-height:840px){.keypad.low .key{height:56px} .keypad.low{margin-top:8px;gap:10px}}
+.tprog{font-size:14px;font-weight:800;color:var(--muted)}
 @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .35s ease-out}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -226,6 +240,7 @@ body{transition:background-color .3s}
   .subjects{grid-template-columns:1fr}
   .qtext{font-size:38px} .qtext.long{font-size:22px} .vert{font-size:38px}
   .key{height:64px}
+  .qtext.small{font-size:26px} .qtext.long.mid{font-size:28px} .choices.six{grid-template-columns:repeat(3,1fr)} .tel{font-size:46px}
   .kids{grid-template-columns:1fr}
   .profiles{grid-template-columns:1fr} .panel{grid-template-columns:1fr} .steps{grid-template-columns:1fr}
   .cgrid{grid-template-columns:repeat(7,1fr) 44px;gap:4px} .day{min-height:58px;padding:4px} .day .dv{font-size:14px}
@@ -264,6 +279,8 @@ store.kids.forEach((k,i)=>{
   if(!k.limits) k.limits={day:6,week:30,month:120};
   if(!k.history) k.history={};
   if(!k.best) k.best={};
+  /* hvězdičky nasbírané v jednotlivých cvičeních; dřív se neukládaly, začínáme nejlepším výsledkem */
+  if(!k.earned){k.earned={};for(const id in k.best){const b=k.best[id],st=b>=10?3:b>=8?2:b>=5?1:0;if(st)k.earned[id]=st}}
 });
 save();
 const gradeOk=(t,k=kid())=>!k.grades.length||t.g.some(g=>k.grades.includes(g));
@@ -901,6 +918,259 @@ const cz2 = {
   },
 };
 
+/* ============ 2. TŘÍDA – prosinec (čísla do 100, význam slov, pořádek vět, dělení slov) ============ */
+const JEDN=["","jedna","dva","tři","čtyři","pět","šest","sedm","osm","devět"];
+const DESN=["","deset","dvacet","třicet","čtyřicet","padesát","šedesát","sedmdesát","osmdesát","devadesát","sto"];
+const cislem=n=>n%10?`${DESN[Math.floor(n/10)]} ${JEDN[n%10]}`:DESN[n/10];
+const desitek=n=>n===1?"desítka":n>1&&n<5?"desítky":"desítek";
+const jednotek=n=>n===1?"jednotka":n>1&&n<5?"jednotky":"jednotek";
+const GAPBOX=`<span class="qbox">?</span>`;
+
+/* číselná osa s vyznačeným číslem */
+function osaSVG(from,to,x){
+  const px=n=>30+(n-from)/(to-from)*840;let h="";
+  for(let n=from;n<=to;n++){const l=n%10===0?22:n%5===0?15:9;
+    h+=`<line x1="${px(n)}" x2="${px(n)}" y1="${80-l}" y2="${80+l}" stroke="#2b2a33" stroke-width="${n%10===0?4:2}"/>`;
+    if(n%10===0) h+=`<text x="${px(n)}" y="134" text-anchor="middle" font-size="30" font-weight="800" fill="#2b2a33">${n}</text>`}
+  return `<svg class="osa" viewBox="0 0 900 145" role="img" aria-label="číselná osa"><line x1="30" x2="870" y1="80" y2="80" stroke="#2b2a33" stroke-width="4"/>${h}
+    <line x1="${px(x)}" x2="${px(x)}" y1="30" y2="80" stroke="#e5484d" stroke-width="5"/><circle cx="${px(x)}" cy="22" r="17" fill="#e5484d"/><text x="${px(x)}" y="31" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">?</text></svg>`;
+}
+/* geometrická tělesa */
+const BARVA={modrá:["#3b82c4","#6aa5dc","#2a639b"],červená:["#dc4450","#ee7a83","#a92f3a"]};
+function telesoSVG(t,b){
+  const [f,l,d]=BARVA[b],st=`stroke="#2b2a33" stroke-width="2.5" stroke-linejoin="round"`;
+  if(t==="koule") return `<svg viewBox="0 0 80 90"><circle cx="40" cy="48" r="33" fill="${f}" ${st}/><ellipse cx="29" cy="35" rx="10" ry="7" fill="#fff" opacity=".45"/></svg>`;
+  if(t==="válec") return `<svg viewBox="0 0 80 90"><path d="M16 16V74a24 9 0 0 0 48 0V16" fill="${f}" ${st}/><ellipse cx="40" cy="16" rx="24" ry="9" fill="${l}" ${st}/></svg>`;
+  const w=t==="krychle"?50:104,W=w+26;
+  return `<svg viewBox="0 0 ${W} 90" style="width:${W/80}em"><path d="M4 30h${w}v50H4z" fill="${f}" ${st}/><path d="M4 30l18-18h${w}l-18 18z" fill="${l}" ${st}/><path d="M${4+w} 30l18-18v50l-18 18z" fill="${d}" ${st}/></svg>`;
+}
+const TELESA=["krychle","kvádr","válec","koule"];
+const TEL_POC={krychle:["modrých krychlí","červených krychlí","krychlí"],kvádr:["modrých kvádrů","červených kvádrů","kvádrů"],válec:["modrých válců","červených válců","válců"],koule:["modrých koulí","červených koulí","koulí"]};
+const TEL_H={krychle:"Krychle má všechny stěny stejné – samé čtverce.",kvádr:"Kvádr je jako krabice nebo cihla.",válec:"Válec má nahoře a dole kruh, může se kutálet.",koule:"Koule je kulatá ze všech stran."};
+const TEL_VECI=[["hrací kostka","krychle"],["kostka cukru","krychle"],["cihla","kvádr"],["krabice od bot","kvádr"],["lednička","kvádr"],["krabice od mléka","kvádr"],["plechovka","válec"],["role papíru","válec"],["špalek dřeva","válec"],["svíčka","válec"],["fotbalový míč","koule"],["skleněnka","koule"],["glóbus","koule"],["pomeranč","koule"]];
+
+function sudoku6(){
+  const base=(r,c)=>(3*(r%2)+Math.floor(r/2)+c)%6,d=shuffle([1,2,3,4,5,6]);
+  const rows=shuffle([0,1,2]).flatMap(b=>shuffle([0,1]).map(i=>b*2+i)),cols=shuffle([0,1]).flatMap(b=>shuffle([0,1,2]).map(i=>b*3+i));
+  return rows.map(r=>cols.map(c=>d[base(r,c)]));
+}
+const math2b = {
+  desjed(){
+    const t=R(0,5),a=R(1,9),b=R(1,9),n=10*a+b;
+    if(t===0) return numQ(`${a} ${desitek(a)} a ${b} ${jednotek(b)}`,n,{long:true,mid:true,label:"Zapiš číslo",shown:`${a} ${desitek(a)} a ${b} ${jednotek(b)} = ${n}`,hint:`${a} ${desitek(a)} = ${a*10}, ${a*10} + ${b} = ${n}.`});
+    if(t===1){const m=R(1,10);return numQ(`${m} ${desitek(m)} = ?`,m*10,{label:"Zapiš číslo",hint:`Zapíšeme počet desítek a připíšeme nulu: ${m*10}.`})}
+    if(t===2) return numQ(`${n}`,a,{label:"Kolik má číslo desítek?",shown:`${n} – desítek: ${a}`,hint:`${n} = ${a*10} + ${b}. Desítky jsou na prvním místě.`});
+    if(t===3) return numQ(`${n}`,b,{label:"Kolik má číslo jednotek?",shown:`${n} – jednotek: ${b}`,hint:`${n} = ${a*10} + ${b}. Jednotky jsou na posledním místě.`});
+    const m=Math.random()<.4?R(1,10)*10:R(21,99);
+    return numQ(cislem(m),m,{label:"Zapiš číslo číslicemi",shown:`${cislem(m)} = ${m}`,hint:m%10||m===100?"":`${m/10} ${desitek(m/10)} = ${m}.`});
+  },
+  rady(){
+    const ten=Math.random()<.35,st=ten?10:1,dn=Math.random()<.5,len=6;
+    const lo=ten?R(0,5)*10:R(2,95),seq=Array.from({length:len},(_,i)=>lo+i*st);if(dn)seq.reverse();
+    const i=R(1,len-1),ans=seq[i];
+    return numQ(seq.map((x,j)=>j===i?GAPBOX:x).join(", "),ans,{small:true,label:"Které číslo v řadě chybí?",shown:seq.join(", "),hint:`${ten?"Počítáme po desítkách":"Počítáme po jedné"} ${dn?"dolů":"nahoru"}: ${seq.join(", ")}.`});
+  },
+  sousedi(){
+    const t=R(0,4),n=Math.random()<.35?R(2,9)*10+pick([-1,0,1]):R(11,98);
+    if(t===0) return numQ(`hned za číslem ${n}`,n+1,{long:true,mid:true,label:"Které číslo to je?",shown:`hned za číslem ${n} je ${n+1}`,hint:`Za = o 1 větší: ${n}, ${n+1}.`});
+    if(t===1) return numQ(`hned před číslem ${n}`,n-1,{long:true,mid:true,label:"Které číslo to je?",shown:`hned před číslem ${n} je ${n-1}`,hint:`Před = o 1 menší: ${n-1}, ${n}.`});
+    if(t===2) return numQ(`mezi čísly ${n-1} a ${n+1}`,n,{long:true,mid:true,label:"Které číslo to je?",shown:`mezi čísly ${n-1} a ${n+1} je ${n}`,hint:`${n-1}, ${n}, ${n+1}`});
+    const v=t===3;
+    return numQ(`${n}`,v?n+1:n-1,{label:`Napiš číslo, které je o 1 ${v?"větší":"menší"}`,shown:`o 1 ${v?"větší":"menší"} než ${n} je ${v?n+1:n-1}`,hint:v?`${n} + 1 = ${n+1}`:`${n} − 1 = ${n-1}`});
+  },
+  osa(){
+    let from=0,to=100,x;
+    if(Math.random()<.6){from=R(0,8)*10;to=from+20}
+    do{x=R(from+1,to-1)}while(x%10===0);
+    const d=Math.floor(x/10)*10;
+    return numQ(osaSVG(from,to,x),x,{label:"Které číslo je na ose vyznačené?",shown:`číselná osa: ${x}`,hint:x%10>=5?`Delší čárka uprostřed je ${d+5}. ${x===d+5?"To je ono.":`Od ní ${x-d-5===1?"jeden dílek":`${x-d-5} dílky`} doprava je ${x}.`}`:`Od čísla ${d} ${x-d===1?"jeden dílek":`${x-d} dílky`} doprava je ${x}.`});
+  },
+  zaokr(){
+    const rule=n=>{const j=n%10,z=Math.floor(n/10)*10+(j>=5?10:0);return [z,j===0?`${n} už je celá desítka.`:`${n} má na konci ${j} → zaokrouhlíme ${j<5?"dolů":"nahoru"} na ${z}. (0–4 dolů, 5–9 nahoru)`]};
+    const t=R(0,4);
+    if(t<=2){const n=Math.random()<.15?R(1,9):R(10,99),[z,h]=rule(n);return numQ(`${n} ≐ ?`,z,{label:"Zaokrouhli na desítky",hint:h})}
+    if(t===3){let n;do{n=R(11,98)}while(n%10===0);const up=n%10>=5;
+      return {type:"choice",label:"Zaokrouhluješ na desítky. Co se s číslem stane?",text:`${n}`,answer:up?"zvětší se":"zmenší se",choices:["zmenší se","zvětší se"],fixedOrder:true,words:true,hint:rule(n)[1]}}
+    let a,b,p;do{p=Math.random()<.5;a=R(4,19);b=R(2,9)}while(p?a+b>20:a-b<1);
+    const s=p?a+b:a-b,[z,h]=rule(s);
+    return numQ(`${a} ${p?"+":"−"} ${b} ≐ ?`,z,{label:"Vypočítej a výsledek zaokrouhli na desítky",hint:`${a} ${p?"+":"−"} ${b} = ${s}. ${h}`});
+  },
+  desitky(){
+    const t=R(0,7);let a,b,c;
+    if(t<=1){a=R(1,9);b=R(1,10-a);return numQ(`${a*10} + ${b*10} = ?`,(a+b)*10,{label:"Sčítání desítek",hint:`${a} ${desitek(a)} + ${b} ${desitek(b)} = ${a+b} ${desitek(a+b)}, tedy ${(a+b)*10}.`})}
+    if(t<=3){a=R(2,10);b=R(1,a);return numQ(`${a*10} − ${b*10} = ?`,(a-b)*10,{label:"Odčítání desítek",hint:`${a} ${desitek(a)} − ${b} ${desitek(b)} = ${a-b} ${desitek(a-b)}, tedy ${(a-b)*10}.`})}
+    if(t===4){a=R(1,8);b=R(1,10-a);return numQ(`${a*10} + ▢ = ${(a+b)*10}`,b*10,{label:"Které číslo chybí?",hint:`${a*10} + ${b*10} = ${(a+b)*10}`})}
+    if(t===5){a=R(2,10);b=R(1,a);return numQ(`${a*10} − ▢ = ${(a-b)*10}`,b*10,{label:"Které číslo chybí?",hint:`${a*10} − ${b*10} = ${(a-b)*10}`})}
+    if(t===6&&Math.random()<.4){a=R(1,5)*20;return numQ(`polovina z ${a}`,a/2,{label:"Kolik je polovina?",shown:`polovina z ${a} je ${a/2}`,hint:`${a/2} + ${a/2} = ${a}`})}
+    let p,q,m,r;do{a=R(1,9);b=R(1,6);c=R(1,5);p=Math.random()<.5;q=Math.random()<.5;m=p?a+b:a-b;r=q?m+c:m-c}while(m<0||m>10||r<0||r>10);
+    return numQ(`${a*10} ${p?"+":"−"} ${b*10} ${q?"+":"−"} ${c*10} = ?`,r*10,{label:"Počítej zleva doprava",hint:`${a*10} ${p?"+":"−"} ${b*10} = ${m*10}, ${m*10} ${q?"+":"−"} ${c*10} = ${r*10}`});
+  },
+  zavorky(){
+    const k=Math.random()<.5?10:1,max=k===10?10:20;let a,b,c,p,q,in_,r;
+    do{a=R(k===10?1:9,k===10?9:19);b=R(2,9);c=R(1,8);p=Math.random()<.5;q=Math.random()<.5;in_=q?b+c:b-c;r=p?a+in_:a-in_}while(in_<1||in_>10||r<0||r>max);
+    const A=a*k,B=b*k,C=c*k,I=in_*k,o=p?"+":"−",i=q?"+":"−";
+    if(Math.random()<.25) return numQ(`${A} ${o} (${B} ${i} ${C}) = ${A} ${o} ▢`,I,{small:true,label:"Kolik vyjde v závorce?",hint:`${B} ${i} ${C} = ${I}`});
+    return numQ(`${A} ${o} (${B} ${i} ${C}) = ?`,r*k,{label:"Nejdříve počítáme to, co je v závorce",hint:`V závorce: ${B} ${i} ${C} = ${I}. Pak ${A} ${o} ${I} = ${r*k}.`});
+  },
+  pyramidy(){
+    const cell=(v,c="")=>`<span class="pc ${c}">${v}</span>`;
+    if(Math.random()<.5){
+      const k=Math.random()<.4?10:1;let a,b,c;do{a=R(1,9);b=R(1,6);c=R(1,9)}while(a+2*b+c>(k===10?10:20));
+      const v=[a+2*b+c,a+b,b+c,a,b,c].map(x=>x*k),u=R(0,5);
+      const s=v.map((x,i)=>i===u?cell("?","q"):cell(x));
+      const h=u===0?`${v[1]} + ${v[2]} = ${v[0]}`:u===1?`${v[3]} + ${v[4]} = ${v[1]}`:u===2?`${v[4]} + ${v[5]} = ${v[2]}`:u===3?`${v[1]} − ${v[4]} = ${v[3]}`:u===4?`${v[1]} − ${v[3]} = ${v[4]}`:`${v[2]} − ${v[4]} = ${v[5]}`;
+      return numQ(`<div class="pyr"><div>${s[0]}</div><div>${s[1]}${s[2]}</div><div>${s[3]}${s[4]}${s[5]}</div></div>`,v[u],{label:"Sčítací pyramida: dvě sousední čísla dají číslo nad nimi",shown:`pyramida: ${h}`,hint:h});
+    }
+    let m;do{const a=R(0,8),b=R(0,10-a),c=R(0,8),d=R(0,10-c);m=[[a,b,10-a-b],[c,d,10-c-d],[10-a-c,10-b-d,a+b+c+d-10]]}while(m.flat().some(x=>x<0));
+    const perm=shuffle([0,1,2]),r=R(0,2),row=m[r].map(x=>x*10),ans=row[perm[r]],oth=row.filter((_,j)=>j!==perm[r]);
+    return numQ(`<div class="pyr sq">${m.map((x,i)=>`<div>${x.map((y,j)=>j===perm[i]?(i===r?cell("?","q"):cell("&nbsp;")):cell(y*10)).join("")}</div>`).join("")}</div>`,ans,
+      {label:"Součet v každém řádku i sloupci je 100",shown:`${oth[0]} + ${oth[1]} + ${ans} = 100`,hint:`${oth[0]} + ${oth[1]} = ${oth[0]+oth[1]}, do 100 chybí ${ans}.`});
+  },
+  slovni(){
+    const o={long:true};let a,b,c;
+    switch(R(0,7)){
+      case 0:a=R(2,5)*10;b=R(1,3)*10;c=R(1,2)*10;return numQ(`Ari připevnila na raketu ${a} žárovek, Geo ${b} žárovek a Nume dalších ${c}. Kolik žárovek je na raketě celkem?`,a+b+c,{...o,hint:`${a} + ${b} + ${c} = ${a+b+c}`});
+      case 1:a=R(4,9)*10;b=R(1,a/10-1)*10;return numQ(`Na raketě bylo ${a} žárovek. ${b} žárovek prasklo. Kolik žárovek svítí?`,a-b,{...o,hint:`${a} − ${b} = ${a-b}`});
+      case 2:a=R(4,9)*10;b=R(1,3)*10;return numQ(`Venku na raketě je ${a} žárovek. Uvnitř je o ${b} žárovek méně. Kolik žárovek je uvnitř?`,a-b,{...o,hint:`O ${b} méně znamená odečíst: ${a} − ${b} = ${a-b}.`});
+      case 3:a=R(2,6)*10;b=R(1,4)*10;return numQ(`Jana má ${a} korálků. Eva má o ${b} korálků více. Kolik korálků má Eva?`,a+b,{...o,hint:`O ${b} více znamená přičíst: ${a} + ${b} = ${a+b}.`});
+      case 4:a=R(5,9)*10;b=R(1,2)*10;c=R(1,(a-b)/10-1)*10;return numQ(`Na stromečku je ${a} červených ozdob. Zlatých ozdob je o ${b} méně. ${c} zlatých ozdob je skleněných a zbytek papírových. Kolik zlatých ozdob je papírových?`,a-b-c,{...o,hint:`Zlatých ozdob je ${a} − ${b} = ${a-b}. Papírových je ${a-b} − ${c} = ${a-b-c}.`});
+      case 5:a=R(2,9);return numQ(`Maminka upekla ${a} ${a<5?"plechy":"plechů"} cukroví. Na každém plechu bylo 10 kousků. Kolik kousků cukroví upekla?`,a*10,{...o,hint:`${a} ${desitek(a)} = ${a*10}`});
+      case 6:a=R(2,9)*10;return numQ(`Knížka má 100 stran. Petr už přečetl ${a} stran. Kolik stran mu zbývá?`,100-a,{...o,hint:`100 − ${a} = ${100-a}`});
+      default:a=R(2,5)*10;b=R(1,4)*10;c=R(1,(a+b)/10-1)*10;return numQ(`Děti uválely ${a} velkých a ${b} malých sněhových koulí. ${c} koulí roztálo. Kolik koulí zbylo?`,a+b-c,{...o,hint:`${a} + ${b} = ${a+b}, ${a+b} − ${c} = ${a+b-c}`});
+    }
+  },
+  telesa(){
+    const t=R(0,5);
+    if(t===0){const x=pick(TELESA),b=pick(["modrá","červená"]);
+      return {type:"choice",label:"Jak se jmenuje toto těleso?",text:`<span class="tel big">${telesoSVG(x,b)}</span>`,answer:x,choices:TELESA,fixedOrder:true,words:true,shown:x,hint:TEL_H[x]}}
+    if(t<=2){const [v,x]=pick(TEL_VECI);
+      return {type:"choice",label:"Jaký má tvar?",text:v,answer:x,choices:TELESA,fixedOrder:true,words:true,hint:`${v} – ${x}. ${TEL_H[x]}`}}
+    const list=Array.from({length:R(8,12)},()=>[pick(TELESA),pick(["modrá","červená"])]),x=pick(TELESA),m=R(0,2);
+    const n=list.filter(y=>y[0]===x&&(m===2||y[1]===["modrá","červená"][m])).length;
+    return numQ(`<span class="tel">${list.map(y=>telesoSVG(...y)).join("")}</span>`,n,{label:`Kolik je na obrázku ${TEL_POC[x][m]}?`,shown:`počet ${TEL_POC[x][m]}: ${n}`,hint:TEL_H[x]});
+  },
+  sudoku(){
+    const g=sudoku6(),r=R(0,5),c=R(0,5),show=g.map(x=>x.map(()=>true));show[r][c]=false;
+    const sees=(i,j)=>i===r||j===c||(Math.floor(i/2)===Math.floor(r/2)&&Math.floor(j/3)===Math.floor(c/3));
+    const ok=()=>{const s=new Set();g.forEach((x,i)=>x.forEach((v,j)=>{if(show[i][j]&&sees(i,j))s.add(v)}));return s.size===5};
+    let left=17;for(const p of shuffle([...Array(36).keys()])){if(!left)break;const i=Math.floor(p/6),j=p%6;if(!show[i][j])continue;show[i][j]=false;if(ok())left--;else show[i][j]=true}
+    return {type:"choice",label:"Které číslo patří místo otazníku? V řádku, sloupci i obdélníku je každé číslo jen jednou.",
+      text:`<span class="sud">${g.map((x,i)=>x.map((v,j)=>`<i class="${i===r&&j===c?"q ":""}${j===2?"br ":""}${i===1||i===3?"bb":""}">${i===r&&j===c?"?":show[i][j]?v:""}</i>`).join("")).join("")}</span>`,
+      answer:String(g[r][c]),choices:["1","2","3","4","5","6"],fixedOrder:true,six:true,shown:`sudoku: ${g[r][c]}`,hint:"Podívej se, která čísla už jsou ve stejném řádku, sloupci a obdélníku. Zbude jen jedno."};
+  },
+  opak(){return math2b[pick(["desjed","rady","sousedi","osa","zaokr","desitky","desitky","zavorky"])]()},
+};
+
+/* slova protikladná: [slovo, opak, skupina – ze stejné skupiny se neberou špatné odpovědi] */
+const PROTI2 = [
+ [["mokrý","suchý"],["prázdný","plný"],["čistý","špinavý"],["mělký","hluboký","v"],["nízký","vysoký","v"],["široký","úzký","v"],["velký","malý","v"],["dlouhý","krátký","v"],["veselý","smutný"],["otevřený","zavřený"],["mladý","starý"],["tvrdý","měkký"],["těžký","lehký"],["rychlý","pomalý"],["studený","horký"],["ostrý","tupý"],["černý","bílý"]],
+ [["vpředu","vzadu"],["vlevo","vpravo"],["nahoře","dole"],["venku","uvnitř"],["brzy","pozdě","c"],["blízko","daleko"],["hodně","málo"],["rychle","pomalu","c"],["nahlas","potichu"],["vždy","nikdy","c"],["ráno","večer","c"],["včera","zítra","c"]],
+ [["začátek","konec"],["pravda","lež"],["léto","zima"],["den","noc","s"],["světlo","tma","s"],["válka","mír"],["smích","pláč","r"],["radost","smutek","r"],["otázka","odpověď"],["obr","trpaslík"],["přítel","nepřítel"]],
+ [["otevřít","zavřít","z"],["zapnout","vypnout","z"],["rozsvítit","zhasnout","z"],["smát se","plakat"],["koupit","prodat"],["najít","ztratit","h"],["vyhrát","prohrát","h"],["přijít","odejít"],["mluvit","mlčet"],["postavit","zbourat"],["přidat","ubrat"]],
+];
+const PROTI_V = [["Ručník může být čistý, nebo ","špinavý",".",["mokrý","měkký"]],["Řeka je mělká, nebo ","hluboká","?",["studená","dlouhá"]],["Máme odbočit vlevo, nebo ","vpravo","?",["dozadu","rovně"]],["Hora je nízká, nebo ","vysoká","?",["zelená","daleká"]],
+ ["Hrnek je plný, nebo ","prázdný","?",["rozbitý","velký"]],["Dveře jsou zavřené, nebo ","otevřené","?",["dřevěné","bílé"]],["Cesta je úzká, nebo ","široká","?",["dlouhá","rovná"]],["Film má veselý, nebo ","smutný"," konec?",["dlouhý","nový"]]];
+/* slova souznačná podle slovních druhů */
+const SYN2 = [
+ [["odvážný","statečný","nebojácný"],["maličký","mrňavý","drobný"],["obrovský","velikánský","ohromný"],["hezký","krásný","pěkný"],["chytrý","bystrý"],["smutný","nešťastný"]],
+ [["děvče","dívka","holka"],["chlapec","kluk","hoch"],["jídlo","pokrm","potrava"],["chvilka","okamžik","moment"],["auto","vůz","automobil"],["cesta","stezka","pěšina"],["závada","porucha"],["panovník","vladař"],["ústa","pusa"],["kouzelník","čaroděj"],["svatba","sňatek"],["fotbal","kopaná"],["basketbal","košíková"],["sekunda","vteřina"],["lékař","doktor"]],
+ [["běžet","utíkat"],["mluvit","hovořit"],["dívat se","hledět"],["plakat","brečet"],["přemýšlet","uvažovat"],["spát","dřímat"]],
+];
+const MNOHO2 = [["pruhované zvíře × přechod pro chodce","zebra"],["nalepíme ji na dopis × dostaneme ji ve škole","známka"],["slyšíme jím × držíme za ně hrnek","ucho"],["má ji král na hlavě × platíme s ní v obchodě","koruna"],["teče z něj voda × malý kohout","kohoutek"],
+ ["roste na stromě × je v knize","list"],["létá nad loukou × pán ho nosí pod krkem","motýlek"],["kráva ho má na hlavě × je to i hudební nástroj (lesní)","roh"],["zvíře s dlouhým ocáskem × patří k počítači","myš"],["roste v lese × myjeme s ní nádobí","houba"],["kohout ho má na hlavě × češeme se jím","hřebínek"],
+ ["máme ho v puse × je v botě pod tkaničkami","jazyk"],["jsou na hodinách × má je miminko","ručičky"],["svítí v noci na nebi × například leden","měsíc"],["jezdíme na něm × auto má čtyři","kolo"],["odemykáme jím dveře × píše se na začátek not","klíč"],["letí do vesmíru × hrajeme s ní tenis","raketa"],["píšeme jím × má ho pták","pero"],
+ ["bydlí v něm princezna × zamykáme jím kolo","zámek"],["vaří se z ní polévka × je v brýlích","čočka"],["strom s červenými plody × stroj na stavbě","jeřáb"]];
+const MNOHO_V = [["Hodinové "," ukazovaly půl druhé.","ručičky"],["Král měl na hlavě zlatou ",".","korunu"],["Miminko mělo malinké ",".","ručičky"],["Bylo to dražší jen o jednu ",".","korunu"],["V koupelně nám kape ",".","kohoutek"],["Z knihy mi vypadl ",".","list"],["Tatínek si vzal na ples ",".","motýlka"],["Myslivec zatroubil na lesní ",".","roh"],
+ ["Na dopis nalepíme ",".","známku"],["Ze stromu spadl poslední ",".","list"],["Na květině seděl barevný ",".","motýlek"],["K počítači jsme koupili novou ",".","myš"],["Ve škole jsem dostal pěknou ",".","známku"],["Kočka chytila ",".","myš"]];
+/* citově zabarvená: [neutrální, lichotivé, hanlivé] */
+const CIT2 = [["dítě","děťátko","spratek"],["nos","nosíček","frňák"],["břicho","bříško","panděro"],["ruce","ručičky","pazoury"],["tvář","tvářička","papule"],["auto","autíčko","vrak"],["vlasy","vlásky","pačesy"],["pes","pejsánek","psisko"],["zuby","zoubky","tesáky"],["dům","domeček","barabizna"],["děda","dědeček","dědek"],["noha","nožička","haksna"],["hlava","hlavička","kebule"],["ústa","pusinka","huba"],["jíst","papat","žrát"],["spát","spinkat","chrnět"],["mluvit","štěbetat","žvanit"],["kniha","knížečka","bichle"],["boty","botičky","křápy"],["kůň","koníček","herka"]];
+const CIT_T = ["lichotivé","hanlivé","bez citového zabarvení"];
+/* zdrobněliny: [slovo, zdrobnělina, špatné možnosti] */
+const ZDROB = [["dům","domeček","domov","domácí"],["chlapec","chlapeček","chlapecký","chlapisko"],["noha","nožička","nohavice","nohatý"],["hrnek","hrneček","hrnčíř","hrnec"],["jazyk","jazýček","jazykový","jazykolam"],["auto","autíčko","autobus","automat"],["dveře","dvířka","dveřní","dvůr"],["buchta","buchtička","buchtový","bouchat"],["kolo","kolečko","kolotoč","koleno"],["rohlík","rohlíček","rohatý","rohlíkový"],["guma","gumička","gumový","gumovat"],["balon","balonek","balonový","balit"],
+ ["pes","pejsek","psí","psisko"],["kočka","kočička","kočičí","kocour"],["ryba","rybička","rybář","rybník"],["strom","stromeček","stromový","stromořadí"],["kniha","knížečka","knihovna","knihkupec"],["stůl","stoleček","stolař","stolní"],["myš","myška","myší","myšák"],["okno","okénko","okenní","okenice"],["zvon","zvoneček","zvonice","zvonit"],["les","lesík","lesník","lesní"],["hrad","hrádek","hradní","hradba"],["pelech","pelíšek","pelechat","pelest"]];
+const NEZDROB = ["tužka","zeď","láhev","taška","houska","mrkev","hruška","kostka","polévka","lžíce","pohádka","liška"];
+/* [nespisovné, spisovné] */
+const SPIS2 = [["tělák","tělesná výchova"],["úča","učitelka"],["kafe","káva"],["brácha","bratr"],["flaška","láhev"],["šutr","kámen"],["špagát","provázek"],["žufánek","naběračka"],["prachy","peníze"],["vokno","okno"],["erteple","brambory"],["telka","televize"],["véča","večeře"],["každej","každý"],["zdravej","zdravý"],["vejlet","výlet"],["foťák","fotoaparát"],["fusekle","ponožky"],["mičuda","míč"],["bágl","batoh"],["vosum","osm"],["špunt","zátka"],["sváča","svačina"],["kámoš","kamarád"],["bejk","býk"]];
+const SPIS_V = [["Prosím tě, "," v pokoji!","rozsviť","rožni"],["Dones mi "," na polévku.","naběračku","žufánek"],["Půjčíš mi "," na zmrzlinu?","peníze","prachy"],["Otevři ",".","okno","vokno"],["K obědu budou ",".","brambory","erteple"],[""," na mě tak!","Nedívej se","Nevejrej"],["V obýváku je ",".","televize","telka"],["K "," máme bramboračku.","večeři","véči"],[""," den cvičím.","Každý","Každej"],["Na "," si vezmu svačinu.","výlet","vejlet"],["To je můj "," Filip.","kamarád","kámoš"],["Do školy nosím ",".","batoh","bágl"]];
+/* příběhy – věty ve správném pořadí */
+const PRIBEHY = [
+ ["Martina bolí v krku a má velký kašel.","Maminka s ním jde k lékaři na vyšetření.","V lékárně pak vyzvednou léky podle receptu.","Po lécích je Martinovi brzy lépe."],
+ ["Jana našla pod stromečkem dárek.","Rychle ho rozbalila.","V krabici byla panenka.","S panenkou si hrála až do večera."],
+ ["Ráno zazvonil budík.","Petr vstal z postele a oblékl se.","Oblečený se nasnídal.","Po snídani odešel do školy."],
+ ["V noci napadlo hodně sněhu.","Děti z něj ráno uválely tři koule.","Koule postavily na sebe.","Hotovému sněhulákovi daly na hlavu hrnec."],
+ ["Babička připravila mouku, vejce a cukr.","Všechno smíchala na těsto.","Těsto dala péct do trouby.","Upečenou bábovku jsme snědli."],
+ ["Zahradník zasadil do země semínko.","Za pár dní vyrostla malá rostlinka.","Rostlinka měla brzy poupě.","Z poupěte vykvetl krásný květ."],
+ ["Ema napsala babičce dopis.","Vložila ho do obálky.","Na obálku nalepila známku.","Obálku se známkou hodila do schránky."],
+ ["Ondrovi se na výletě rozbilo kolo.","Dotlačil ho domů k tatínkovi.","Tatínek kolo opravil.","Na opraveném kole jel Ondra zase ven."],
+ ["Kocour uviděl na stromě ptáčka.","Potichu vylezl na větev.","Ptáček si ho všiml a uletěl.","Kocour zůstal na větvi sám."],
+ ["Tatínek koupil v obchodě kapra.","Doma ho pustil do vany.","Děti si kapra ve vaně prohlížely.","Druhý den ho vypustily do řeky."],
+ ["Někdo zazvonil u dveří.","Maminka šla otevřít.","Za dveřmi stál pošťák s balíkem.","Maminka balík převzala a poděkovala."],
+ ["Na obloze se objevily tmavé mraky.","Začalo silně pršet.","Po dešti vysvitlo slunce.","Na obloze se ukázala duha."],
+ ["Klára si půjčila v knihovně knihu.","Doma ji celou přečetla.","Přečtenou knihu vrátila do knihovny.","Paní knihovnice jí za vrácení poděkovala."],
+ ["Aleš přišel navštívit nemocného Martina.","Přinesl mu balíček bonbonů.","Martin balíček rozbalil a nabídl mu.","Když bonbony snědli, rozloučili se."],
+];
+const DELENI = ["po-ma-lý","vy-so-ký","ve-se-lý","žlu-tý","kři-vý","ra-ke-ta","ko-me-ta","pla-ne-ty","Ze-mě","mě-síc","zi-ma","ko-lo","te-le-fon","lo-pa-ta","ho-di-ny","ma-li-na","ry-ba","že-le-zo","je-ze-ro","sá-ně","ka-ma-rád","ko-čá-rek","ba-ná-ny","pa-pír","mi-mi-no","čo-ko-lá-da","ti-chý","su-chý","ze-le-ni-na"];
+const JEDNOSL = ["sníh","pes","strom","vlak","dům","stůl","hrad","mráz","chléb","míč","les","květ"];
+const pismena=w=>w.match(/ch|Ch|./gu);
+
+const cz2b = {
+  proti(){
+    if(Math.random()<.25){const [a,w,z,d]=pick(PROTI_V);return {type:"choice",label:"Doplň slovo protikladné",text:`${a}<span class="gap">&nbsp;</span>${z}`,long:true,answer:w,choices:[w,...d],words:true,shown:a+w+z,hint:"Slova protikladná mají opačný význam."}}
+    const grp=pick(PROTI2),p=pick(grp),s=R(0,1),w=p[s],a=p[1-s];
+    const dist=shuffle(grp.filter(x=>x!==p&&!(p[2]&&x[2]===p[2]))).slice(0,3).map(x=>x[R(0,1)]);
+    return {type:"choice",label:"Najdi slovo opačného významu",text:w,answer:a,choices:[a,...dist],words:true,hint:`${w} – ${a}: slova protikladná mají opačný význam.`};
+  },
+  syn(){
+    const grp=pick([SYN2[0],SYN2[1],SYN2[1],SYN2[2]]),t=R(0,3),g=pick(grp),oth=shuffle(grp.filter(x=>x!==g));
+    if(t===0){const g3=pick([...SYN2[0],...SYN2[1]].filter(x=>x.length>2)),from=SYN2.find(x=>x.includes(g3)),intr=pick(pick(from.filter(x=>x!==g3)));
+      return {type:"choice",label:"Které slovo mezi souznačná nepatří?",text:"🤔",answer:intr,choices:[...g3,intr],words:true,shown:`mezi ${g3.join(", ")} nepatří ${intr}`,hint:`${g3.join(", ")} – to jsou slova souznačná.`}}
+    const [w,a]=shuffle(g);
+    if(t===1&&Math.random()<.6){const yes=Math.random()<.5,b=yes?a:pick(oth[0]);
+      return {type:"choice",label:"Jsou to slova souznačná?",text:`${w}, ${b}`,answer:yes?"ano":"ne",choices:["ano","ne"],fixedOrder:true,hint:`Ke slovu „${w}“ je souznačné „${a}“.`}}
+    return {type:"choice",label:"Najdi slovo se stejným nebo podobným významem",text:w,answer:a,choices:[a,...oth.slice(0,3).map(pick)],words:true,hint:`${w} – ${a}: slova souznačná mají stejný nebo podobný význam.`};
+  },
+  mnoho(){
+    if(Math.random()<.4){const [a,z,w]=pick(MNOHO_V),D={korunu:["ručičky","známku","myš"],ručičky:["korunu","známku","kohoutek"],známku:["ručičky","myš","kohoutek"],myš:["korunu","známku","ručičky"],kohoutek:["roh","korunu","známku"],list:["ručičky","kohoutek","roh"],motýlka:["list","známku","kohoutek"],motýlek:["list","roh","ručičky"],roh:["kohoutek","list","známku"]};
+      return {type:"choice",label:"Doplň vhodné slovo do věty",text:`${a}<span class="gap">&nbsp;</span>${z}`,long:true,answer:w,choices:[w,...D[w]],words:true,shown:a+w+z,hint:`„${w}“ je slovo mnohoznačné, má víc významů.`}}
+    const [d,w]=pick(MNOHO2);
+    return {type:"choice",label:"Které slovo má oba významy?",text:d,long:true,answer:w,choices:[w,...others(MNOHO2.map(x=>x[1]),w)],words:true,hint:`${w}: ${d}.`};
+  },
+  cit(){
+    const c=pick(CIT2),t=R(0,4),oth=shuffle(CIT2.filter(x=>x!==c)),h=`${c[0]} – lichotivě ${c[1]}, hanlivě ${c[2]}.`;
+    if(t<=1){const i=pick([0,1,1,2,2]),txt=c[i],k=i===1?0:i===2?1:2;
+      return {type:"choice",label:"Jaké je to slovo?",text:txt,answer:CIT_T[k],choices:CIT_T,fixedOrder:true,words:true,hint:h}}
+    if(t===2) return {type:"choice",label:"Které obyčejné slovo k nim patří?",text:`${c[1]}, ${c[2]}`,answer:c[0],choices:[c[0],...oth.slice(0,3).map(x=>x[0])],words:true,hint:h};
+    const i=t===3?1:2;
+    return {type:"choice",label:`Najdi k němu slovo ${CIT_T[i-1]}`,text:c[0],answer:c[i],choices:[c[1],c[2],oth[0][i],oth[1][i]],words:true,hint:h};
+  },
+  zdrob(){
+    const [w,z,a,b]=pick(ZDROB);
+    if(Math.random()<.6) return {type:"choice",label:"Které slovo je zdrobnělé?",text:w,answer:z,choices:[z,a,b],words:true,hint:`Slovo zdrobnělé říká, že je něco malé: ${w} – ${z}.`};
+    return {type:"choice",label:"Najdi slovo zdrobnělé",text:"🔎",answer:z,choices:[z,...shuffle(NEZDROB).slice(0,3)],words:true,shown:`slovo zdrobnělé: ${z}`,hint:`${w} – ${z}. Ostatní slova zdrobnělá nejsou, i když třeba končí na -ka.`};
+  },
+  spis(){
+    const t=R(0,3),p=pick(SPIS2),oth=shuffle(SPIS2.filter(x=>x!==p));
+    if(t===0){const [a,z,ok,bad]=pick(SPIS_V);return {type:"choice",label:"Doplň slovo spisovné",text:`${a}<span class="gap">&nbsp;</span>${z}`,long:true,answer:ok,choices:[ok,bad],words:true,shown:a+ok+z,hint:`„${bad}“ je nespisovné, spisovně „${ok}“.`}}
+    if(t===1) return {type:"choice",label:"Které slovo je nespisovné?",text:"🎤",answer:p[0],choices:[p[0],...oth.slice(0,3).map(x=>x[1])],words:true,shown:`nespisovné slovo: ${p[0]}`,hint:`${p[0]} – spisovně ${p[1]}.`};
+    return {type:"choice",label:"Jak to řekneme spisovně?",text:p[0],answer:p[1],choices:[p[1],...oth.slice(0,3).map(x=>x[1])],words:true,hint:`${p[0]} – spisovně ${p[1]}.`};
+  },
+  text(){
+    const s=pick(PRIBEHY),full=s.join(" ");let sh;
+    do{sh=shuffle(s.map((w,i)=>({w,i})))}while(sh.every((x,j)=>x.i===j));
+    return {type:"order",vety:true,label:"Seřaď věty tak, aby příběh dával smysl",sentence:full,accepted:[full],pool:sh,built:[],answer:full,hint:"Přemýšlej, co se stalo nejdřív a co až potom."};
+  },
+  deleni(){
+    const t=R(0,4),d=pick(DELENI),syl=d.split("-"),w=syl.join("");
+    if(t===0){const j=pick(JEDNOSL);return {type:"choice",label:"Které slovo nemůžeme na konci řádku rozdělit?",text:"✂️",answer:j,choices:[j,...shuffle(DELENI).slice(0,3).map(x=>x.replace(/-/g,""))],words:true,shown:`nedělíme: ${j}`,hint:`„${j}“ má jen jednu slabiku. Jednoslabičná slova nedělíme.`}}
+    if(t<=2){
+      const w1=syl.map((s,i)=>{let x=pismena(s);if(i)x=x.slice(1);if(i<syl.length-1)x=x.concat(pismena(syl[i+1])[0]);return x.join("")}).join("-");
+      const f=pismena(syl[0]),w2=[f.slice(0,-1).join(""),f[f.length-1]+syl[1],...syl.slice(2)].join("-");
+      return {type:"choice",label:"Jak slovo správně rozdělíme?",text:w,answer:d,choices:[d,w1,w2],words:true,hint:`Dělíme po slabikách: ${d}.`}}
+    const letters=pismena(w),cuts=new Set();let n=-1;syl.slice(0,-1).forEach(s=>{n+=pismena(s).length;cuts.add(n)});
+    return {type:"split",hyph:true,label:"Rozděl slovo na slabiky – ťukni mezi písmena",sentence:d,letters,cuts,sel:new Set(),answer:d,hint:`Dělíme po slabikách: ${d}.`};
+  },
+};
+
 const TOPICS = [
   {id:"m-add20",s:"m",g:[2],ico:"➕",t:"Sčítání a odčítání do 20",d:"Rozcvička z hlavy",gen:mathGen.add20},
   {id:"m-100",s:"m",g:[2,3],ico:"💯",t:"Sčítání a odčítání do 100",d:"Přes desítku i bez",gen:mathGen.addsub100},
@@ -936,6 +1206,28 @@ const TOPICS = [
   {id:"c2-por",s:"c",g:[2],ico:"🧱",t:"Pořádek slov ve větě",d:"Poskládej větu ze slov",gen:cz2.poradi},
   {id:"c2-vyzn",s:"c",g:[2],ico:"👷",t:"Slovo a jeho význam",d:"Povolání a pomůcky",gen:cz2.vyznam},
   {id:"c2-nad",s:"c",g:[2],ico:"🥐",t:"Slova nadřazená a podřazená",d:"pečivo – rohlík, houska",gen:cz2.nadraz},
+
+  /* 2. třída – prosinec */
+  {id:"m2-desj",s:"m",g:[2],ico:"🧱",t:"Desítky a jednotky",d:"8 desítek a 2 jednotky = 82",gen:math2b.desjed},
+  {id:"m2-rady",s:"m",g:[2],ico:"🔢",t:"Číselné řady do 100",d:"Po jedné i po desítkách",gen:math2b.rady},
+  {id:"m2-sous",s:"m",g:[2],ico:"👈",t:"Před, za, mezi",d:"Hned za číslem 17 je…",gen:math2b.sousedi},
+  {id:"m2-osa",s:"m",g:[2],ico:"📍",t:"Číselná osa do 100",d:"Které číslo je vyznačené?",gen:math2b.osa},
+  {id:"m2-zaokr",s:"m",g:[2],ico:"🎯",t:"Zaokrouhlování na desítky",d:"23 ≐ 20, 65 ≐ 70",gen:math2b.zaokr},
+  {id:"m2-des",s:"m",g:[2],ico:"💡",t:"Sčítání a odčítání desítek",d:"30 + 40, 90 − 60, 50 − ▢ = 30",gen:math2b.desitky},
+  {id:"m2-zav",s:"m",g:[2],ico:"( )",t:"Příklady se závorkami",d:"20 + (90 − 40)",gen:math2b.zavorky},
+  {id:"m2-pyr",s:"m",g:[2],ico:"🔺",t:"Pyramidy a součtové čtverce",d:"Doplň chybějící číslo",gen:math2b.pyramidy},
+  {id:"m2-slov",s:"m",g:[2],ico:"🚀",t:"Slovní úlohy s desítkami",d:"O 20 více, o 30 méně",gen:math2b.slovni},
+  {id:"m2-tel",s:"m",g:[2],ico:"🧊",t:"Geometrická tělesa",d:"Krychle, kvádr, válec, koule",gen:math2b.telesa},
+  {id:"m2-sud",s:"m",g:[2],ico:"🧩",t:"Sudoku 6 × 6",d:"Které číslo patří místo otazníku?",gen:math2b.sudoku},
+  {id:"m2-opak",s:"m",g:[2],ico:"🔁",t:"Zopakuj si čísla do 100",d:"Od každého něco",gen:math2b.opak},
+  {id:"c2-proti",s:"c",g:[2],ico:"↔️",t:"Slova protikladná",d:"mokrý – suchý",gen:cz2b.proti},
+  {id:"c2-mnoho",s:"c",g:[2],ico:"🦓",t:"Slova mnohoznačná",d:"zebra, koruna, list…",gen:cz2b.mnoho},
+  {id:"c2-syn",s:"c",g:[2],ico:"🤝",t:"Slova souznačná",d:"odvážný – statečný",gen:cz2b.syn},
+  {id:"c2-cit",s:"c",g:[2],ico:"💗",t:"Slova citově zabarvená",d:"pejsánek × psisko",gen:cz2b.cit},
+  {id:"c2-zdrob",s:"c",g:[2],ico:"🎀",t:"Slova zdrobnělá",d:"dům – domeček",gen:cz2b.zdrob},
+  {id:"c2-spis",s:"c",g:[2],ico:"🎤",t:"Slova spisovná a nespisovná",d:"kamarád × kámoš",gen:cz2b.spis},
+  {id:"c2-text",s:"c",g:[2],ico:"📖",t:"Pořádek vět v textu",d:"Seřaď příběh",gen:cz2b.text},
+  {id:"c2-del",s:"c",g:[2],ico:"➖",t:"Dělení slov na konci řádku",d:"po-ma-lý",gen:cz2b.deleni},
 
   /* 4. třída – doplněno podle pracovních sešitů */
   {id:"m4-poradi",s:"m",g:[4],ico:"🥇",t:"Pořadí početních operací",d:"Nejdřív · a :, pak + a −",gen:math4.poradi},
@@ -975,7 +1267,10 @@ let S={screen:"home",subject:null,topic:null,q:null,i:0,score:0,input:"",locked:
 
 function starsHTML(n){return `<span class="stars">${[1,2,3].map(i=>i<=n?"★":`<span class="off">★</span>`).join("")}</span>`}
 function starsFor(score){return score>=QN?3:score>=8?2:score>=5?1:0}
-function totalStars(k=kid()){return Object.values(k.best).reduce((a,b)=>a+starsFor(b),0)}
+/* celkové hodnocení cvičení v přehledu podle součtu získaných hvězdiček */
+const LEVELS=[5,8,12];
+const earnedIn=(id,k=kid())=>k.earned[id]||0;
+const levelFor=n=>LEVELS.filter(x=>n>=x).length;
 
 function render(){
   document.body.className = S.subject? SUBJ[S.subject].cls : "";
@@ -1015,7 +1310,7 @@ function renderHome(){
       ${Object.entries(SUBJ).map(([key,x])=>{const n=TOPICS.filter(t=>t.s===key&&gradeOk(t)).length;return n?`
       <button class="subject ${key}" data-s="${key}"><div class="ico">${x.ico}</div><div><div class="nm">${x.nm}</div><div class="sub">${n} cvičení</div></div></button>`:""}).join("")}
     </div>
-    <div class="hero" style="margin-top:16px">Každé cvičení má ${QN} příkladů. Za 5 správně je ⭐, za 8 ⭐⭐ a bez chyby ⭐⭐⭐.</div>`;
+    <div class="hero" style="margin-top:16px">Každé cvičení má ${QN} příkladů. Za 5 správně je ⭐, za 8 ⭐⭐ a bez chyby ⭐⭐⭐. Hvězdičky se u cvičení sčítají: za 5 má cvičení ★, za 8 ★★ a za 12 ★★★.</div>`;
   app.querySelectorAll(".pbtn").forEach(b=>b.onclick=()=>{store.cur=+b.dataset.k;save();renderHome()});
   app.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{S.editKid=+b.dataset.e;S.screen="settings";render()});
   app.querySelectorAll(".subject").forEach(b=>b.onclick=()=>{S.subject=b.dataset.s;S.screen="topics";render()});
@@ -1144,7 +1439,7 @@ function renderTopics(){
     <div class="tiles">${list.map(t=>`
       <button class="tile" data-id="${t.id}"><div class="ti">${t.ico}</div><div>
         <div class="tt">${t.t}</div><div class="td">${t.d}</div>
-        <div class="meta"><span class="badge">${t.g.join(".–")}. tř.</span>${starsHTML(starsFor(kid().best[t.id]||0))}</div>
+        <div class="meta"><span class="badge">${t.g.join(".–")}. tř.</span>${starsHTML(levelFor(earnedIn(t.id)))}<span class="tprog">${earnedIn(t.id)<12?`${earnedIn(t.id)} / 12`:`celkem ${earnedIn(t.id)}`}</span></div>
       </div></button>`).join("")}</div>`;
   document.getElementById("bk").onclick=()=>{S.screen="home";render()};
   app.querySelectorAll(".tile").forEach(b=>b.onclick=()=>startQuiz(b.dataset.id));
@@ -1174,6 +1469,7 @@ function splitHTML(q,res){
   });
   return h;
 }
+const qCls=q=>`qtext${q.long?" long":""}${q.mid?" mid":""}${q.small?" small":""}`;
 function promptHTML(q,state){
   if(q.type==="split"||q.type==="order") return "";
   if(q.type==="gap"){
@@ -1181,7 +1477,7 @@ function promptHTML(q,state){
     return `<div class="qtext">${esc(q.pre)}${fill}${esc(q.post)}</div>`;
   }
   if(q.vert) return `<div class="qtext"><div class="vert"><div>${q.vert[0]}</div><div>${q.vert[1]}</div><div class="line">${state?`<span class="pop" style="color:var(--${state==="ok"?"ok":"bad"})">${fmt(q.answer)}</span>`:"?"}</div></div></div>`;
-  return `<div class="qtext ${q.long?"long":""}">${q.text}</div>`;
+  return `<div class="${qCls(q)}">${q.text}</div>`;
 }
 
 function renderQuiz(){
@@ -1189,24 +1485,24 @@ function renderQuiz(){
   let body="";
   if(q.type==="split"){
     body=`<div class="split" id="sp">${splitHTML(q)}</div>
-      <div class="legend">Ťukni mezi písmena, kde má být mezera. Dalším ťuknutím ji zrušíš.</div>
+      <div class="legend">Ťukni mezi písmena, kde ${q.hyph?"se slovo dělí. Dalším ťuknutím čárku":"má být mezera. Dalším ťuknutím ji"} zrušíš.</div>
       <div class="feedback" id="fb"></div>
       <div id="dw"><button class="btn" id="done">Hotovo ✓</button></div>`;
   } else if(q.type==="order"){
     body=`<div class="ord-line" id="ol"></div><div class="ord-pool" id="op"></div>
-      <div class="legend" id="lg">Ťukej na slova ve správném pořadí. Ťuknutím na slovo v řádku ho vrátíš zpět.</div>
+      <div class="legend" id="lg">${q.vety?"Ťukej na věty ve správném pořadí. Ťuknutím na větu v rámečku ji vrátíš zpět.":"Ťukej na slova ve správném pořadí. Ťuknutím na slovo v řádku ho vrátíš zpět."}</div>
       <div class="feedback" id="fb"></div>
       <div id="dw"><button class="btn" id="done">Hotovo ✓</button></div>`;
   } else if(q.type==="num"){
     body=`<div class="answer" id="ans">${S.input||"&nbsp;"}</div>
       <div class="feedback" id="fb"></div>
-      <div class="keypad" id="kp">
+      <div class="keypad ${/<(svg|div|span class="tel)/.test(q.text)?"low":""}" id="kp">
         ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-k="${n}">${n}</button>`).join("")}
         <button class="key del" data-k="del">⌫</button><button class="key" data-k="0">0</button><button class="key ok" data-k="ok">OK</button>
       </div>`;
   } else {
     body=`<div class="feedback" id="fb"></div>
-      <div class="choices ${q.words?"words":""}" id="ch">${q.choices.map(c=>`<button class="choice" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+      <div class="choices ${q.words?"words":""} ${q.six?"six":""}" id="ch">${q.choices.map(c=>`<button class="choice" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   }
   app.innerHTML=`
     <div class="top"><button class="back" id="bk">✕</button>
@@ -1253,21 +1549,21 @@ function choose(btn){
 function doneSplit(){
   if(S.locked) return; const q=S.q;
   const ok=q.sel.size===q.cuts.size&&[...q.sel].every(p=>q.cuts.has(p));
-  const given=q.letters.map((ch,i)=>ch+(q.sel.has(i)?" ":"")).join("");
+  const given=q.letters.map((ch,i)=>ch+(q.sel.has(i)?(q.hyph?"-":" "):"")).join("");
   document.getElementById("sp").innerHTML=splitHTML(q,true);
   document.getElementById("dw").innerHTML="";
   check(ok,given);
 }
 function drawOrder(){
   const q=S.q,ol=document.getElementById("ol"),op=document.getElementById("op");
-  ol.innerHTML=q.built.map(i=>`<button class="wbtn" data-i="${i}">${esc(q.pool.find(x=>x.i===i).w)}</button>`).join("");
-  op.innerHTML=q.pool.filter(x=>!q.built.includes(x.i)).map(x=>`<button class="wbtn" data-i="${x.i}">${esc(x.w)}</button>`).join("");
+  ol.innerHTML=q.built.map(i=>`<button class="wbtn${q.vety?" veta":""}" data-i="${i}">${esc(q.pool.find(x=>x.i===i).w)}</button>`).join("");
+  op.innerHTML=q.pool.filter(x=>!q.built.includes(x.i)).map(x=>`<button class="wbtn${q.vety?" veta":""}" data-i="${x.i}">${esc(x.w)}</button>`).join("");
   ol.querySelectorAll(".wbtn").forEach(b=>b.onclick=()=>{if(S.locked)return;q.built=q.built.filter(i=>i!==+b.dataset.i);drawOrder()});
   op.querySelectorAll(".wbtn").forEach(b=>b.onclick=()=>{if(S.locked)return;q.built.push(+b.dataset.i);drawOrder()});
 }
 function doneOrder(){
   if(S.locked) return; const q=S.q;
-  if(q.built.length<q.pool.length){const lg=document.getElementById("lg");lg.textContent="Použij všechna slova.";lg.classList.remove("shake");void lg.offsetWidth;lg.classList.add("shake");return}
+  if(q.built.length<q.pool.length){const lg=document.getElementById("lg");lg.textContent=q.vety?"Použij všechny věty.":"Použij všechna slova.";lg.classList.remove("shake");void lg.offsetWidth;lg.classList.add("shake");return}
   const given=q.built.map(i=>q.pool.find(x=>x.i===i).w).join(" "),ok=q.accepted.includes(given);
   const ol=document.getElementById("ol");ol.classList.add(ok?"ok":"bad");if(!ok)ol.classList.add("shake");
   document.getElementById("dw").innerHTML="";
@@ -1276,10 +1572,10 @@ function doneOrder(){
 function check(ok,given){
   S.locked=true;const q=S.q;
   if(ok) S.score++;
-  const shown = (q.type==="split"||q.type==="order")?q.sentence : q.type==="gap"?q.pre+q.ans+q.post : q.vert? `${q.vert[0]} ${q.vert[1]} = ${fmt(q.answer)}` : (q.type==="num"? stripTags(q.text).replace("?",fmt(q.answer)).replace("▢",fmt(q.answer)) : stripTags(q.text)+" → "+q.answer);
+  const shown = q.shown ? q.shown : (q.type==="split"||q.type==="order")?q.sentence : q.type==="gap"?q.pre+q.ans+q.post : q.vert? `${q.vert[0]} ${q.vert[1]} = ${fmt(q.answer)}` : (q.type==="num"? stripTags(q.text).replace("?",fmt(q.answer)).replace("▢",fmt(q.answer)) : stripTags(q.text)+" → "+q.answer);
   S.log.push({ok,shown,given});
   if(q.type==="gap"||q.vert) document.getElementById("prompt").innerHTML=promptHTML(q,ok?"ok":"bad");
-  if(q.type==="choice"&&q.text.includes('class="gap"')) document.getElementById("prompt").innerHTML=`<div class="qtext">${q.text.replace('<span class="gap">&nbsp;</span>',`<span class="gap ${ok?"ok":"bad"} pop">${esc(q.answer)}</span>`)}</div>`;
+  if(q.type==="choice"&&q.text.includes('class="gap"')) document.getElementById("prompt").innerHTML=`<div class="${qCls(q)}">${q.text.replace('<span class="gap">&nbsp;</span>',`<span class="gap ${ok?"ok":"bad"} pop">${esc(q.answer)}</span>`)}</div>`;
   const ans=document.getElementById("ans");
   if(ans){ans.classList.add(ok?"ok":"bad"); if(!ok) ans.classList.add("shake")}
   const fb=document.getElementById("fb");
@@ -1302,7 +1598,7 @@ function advance(){
   if(S.i>=QN){
     const id=S.topic.id,k=kid(),b=k.best; if((b[id]||0)<S.score){b[id]=S.score}
     const st=starsFor(S.score); S.before=periodStats(k); S.earned=st;
-    if(st){const dk=dkey(new Date()); k.history[dk]=(k.history[dk]||0)+st}
+    if(st){k.earned[id]=(k.earned[id]||0)+st; const dk=dkey(new Date()); k.history[dk]=(k.history[dk]||0)+st}
     save();
     S.screen="result";render();
   } else nextQ();
@@ -1316,6 +1612,8 @@ function resultGoals(){
   });
   let h=e?`<div class="earned">+${e} ⭐ · dnes máš ⭐ ${after.day}${L.day?" / "+L.day:""}</div>`:"";
   if(!msgs.length&&L.day&&after.day<L.day) h+=`<div class="earned">Do denního cíle chybí ${L.day-after.day} ⭐</div>`;
+  const n=earnedIn(S.topic.id),lv=levelFor(n);
+  h+=`<div class="earned">V tomto cvičení celkem ⭐ ${n}${lv<3?` · do hodnocení ${"★".repeat(lv+1)} chybí ${LEVELS[lv]-n}`:" · hodnocení ★★★"}</div>`;
   return h+msgs.map(m=>`<div class="goalmsg pop">${m}</div>`).join("");
 }
 function renderResult(){
