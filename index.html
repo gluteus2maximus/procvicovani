@@ -280,7 +280,7 @@ store.kids.forEach((k,i)=>{
   if(!k.history) k.history={};
   if(!k.best) k.best={};
   /* hvězdičky nasbírané v jednotlivých cvičeních; dřív se neukládaly, začínáme nejlepším výsledkem */
-  if(!k.earned){k.earned={};for(const id in k.best){const b=k.best[id],st=b>=10?3:b>=8?2:b>=5?1:0;if(st)k.earned[id]=st}}
+  if(!k.earned){k.earned={};for(const id in k.best){const b=k.best[id],st=b>=10?3:b>=8?2:b>=6?1:0;if(st)k.earned[id]=st}}
 });
 save();
 const gradeOk=(t,k=kid())=>!k.grades.length||t.g.some(g=>k.grades.includes(g));
@@ -1266,7 +1266,7 @@ const app=document.getElementById("app");
 let S={screen:"home",subject:null,topic:null,q:null,i:0,score:0,input:"",locked:false,log:[]};
 
 function starsHTML(n){return `<span class="stars">${[1,2,3].map(i=>i<=n?"★":`<span class="off">★</span>`).join("")}</span>`}
-function starsFor(score){return score>=QN?3:score>=8?2:score>=5?1:0}
+function starsFor(score){return score>=QN?3:score>=8?2:score>=6?1:0}
 /* celkové hodnocení cvičení v přehledu podle součtu získaných hvězdiček */
 const LEVELS=[5,8,12];
 const earnedIn=(id,k=kid())=>k.earned[id]||0;
@@ -1310,7 +1310,7 @@ function renderHome(){
       ${Object.entries(SUBJ).map(([key,x])=>{const n=TOPICS.filter(t=>t.s===key&&gradeOk(t)).length;return n?`
       <button class="subject ${key}" data-s="${key}"><div class="ico">${x.ico}</div><div><div class="nm">${x.nm}</div><div class="sub">${n} cvičení</div></div></button>`:""}).join("")}
     </div>
-    <div class="hero" style="margin-top:16px">Každé cvičení má ${QN} příkladů. Za 5 správně je ⭐, za 8 ⭐⭐ a bez chyby ⭐⭐⭐. Hvězdičky se u cvičení sčítají: za 5 má cvičení ★, za 8 ★★ a za 12 ★★★.</div>`;
+    <div class="hero" style="margin-top:16px">Každé cvičení má ${QN} příkladů. Za 6 správně je ⭐, za 8 ⭐⭐ a bez chyby ⭐⭐⭐. Hvězdičky se u cvičení sčítají: za 5 má cvičení ★, za 8 ★★ a za 12 ★★★.</div>`;
   app.querySelectorAll(".pbtn").forEach(b=>b.onclick=()=>{store.cur=+b.dataset.k;save();renderHome()});
   app.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{S.editKid=+b.dataset.e;S.screen="settings";render()});
   app.querySelectorAll(".subject").forEach(b=>b.onclick=()=>{S.subject=b.dataset.s;S.screen="topics";render()});
