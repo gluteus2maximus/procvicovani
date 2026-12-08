@@ -251,9 +251,8 @@ body{transition:background-color .3s}
 /* hvězdičky za jedno procvičení: bronz, stříbro, zlato */
 .stars.s1{color:#c4763a} .stars.s2{color:#8e9baa} .stars.s3{color:var(--star)}
 /* medaile za celé cvičení */
-.medal{font-size:26px;line-height:1} .medal.none{width:24px;height:24px;border-radius:50%;border:3px dashed #d3cbbb;display:inline-block}
-.mbar{width:54px;height:9px;border-radius:9px;background:#ece5d8;position:relative;overflow:hidden;display:inline-block} .mbar i{position:absolute;inset:0 auto 0 0;background:var(--star)} .mbar u{position:absolute;top:0;bottom:0;width:2px;background:#fff}
-.mres{margin:14px auto 0;max-width:520px;background:#fbf8f2;border-radius:18px;padding:12px 18px;display:flex;gap:16px;align-items:center;justify-content:center;font-size:19px;font-weight:800;text-align:left} .mres .medal{font-size:52px} .mres .medal.none{width:44px;height:44px}
+.medals{font-size:25px;line-height:1;white-space:nowrap;letter-spacing:1px} .medals .off{filter:grayscale(1);opacity:.32}
+.mres{margin:14px auto 0;max-width:520px;background:#fbf8f2;border-radius:18px;padding:12px 18px;display:flex;gap:16px;align-items:center;justify-content:center;font-size:19px;font-weight:800;text-align:left} .mres .medals{font-size:40px}
 @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .35s ease-out}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -1595,7 +1594,7 @@ const TOPICS = [
   {id:"v-m6",s:"v",g:[4],ico:"🥜",t:"Slepá mapa: okresní města",d:"Oříšek! Všech 71 měst",gen:vl.mOkresy},
 ];
 const QN = 10;
-const APP_VERSION = "v2.5.1"; /* stejná jako VERSION v sw.js */
+const APP_VERSION = "v2.5.2"; /* stejná jako VERSION v sw.js */
 let newVer=null;
 
 /* ============ stav a vykreslení ============ */
@@ -1609,8 +1608,9 @@ const LEVELS=[5,8,12];
 const earnedIn=(id,k=kid())=>k.earned[id]||0;
 const levelFor=n=>LEVELS.filter(x=>n>=x).length;
 const MEDAL=["","🥉","🥈","🥇"],MEDAL2=["","bronzové","stříbrné","zlaté"];
-const medalHTML=l=>l?`<span class="medal">${MEDAL[l]}</span>`:`<span class="medal none"></span>`;
-const mbarHTML=n=>`<span class="mbar"><i style="width:${Math.min(100,n/12*100)}%"></i><u style="left:${500/12}%"></u><u style="left:${800/12}%"></u></span>`;
+/* všechny tři medaile jsou vidět pořád, nezískané jsou šedé */
+const medalsHTML=n=>`<span class="medals">${[1,2,3].map(i=>`<span class="${levelFor(n)>=i?"":"off"}">${MEDAL[i]}</span>`).join("")}</span>`;
+const medalProg=n=>n<12?`${n} / ${LEVELS[levelFor(n)]}`:`${n}`;
 
 function render(){
   document.body.className = S.subject? SUBJ[S.subject].cls : "";
@@ -1782,7 +1782,7 @@ function renderTopics(){
     <div class="tiles">${list.map(t=>`
       <button class="tile" data-id="${t.id}"><div class="ti">${t.ico}</div><div>
         <div class="tt">${t.t}</div><div class="td">${t.d}</div>
-        <div class="meta"><span class="badge">${t.g.join(".–")}. tř.</span>${medalHTML(levelFor(earnedIn(t.id)))}${mbarHTML(earnedIn(t.id))}<span class="tprog">⭐ ${earnedIn(t.id)}</span></div>
+        <div class="meta"><span class="badge">${t.g.join(".–")}. tř.</span>${medalsHTML(earnedIn(t.id))}<span class="tprog">${medalProg(earnedIn(t.id))}</span></div>
       </div></button>`).join("")}</div>`;
   document.getElementById("bk").onclick=()=>{S.screen="home";render()};
   app.querySelectorAll(".tile").forEach(b=>b.onclick=()=>startQuiz(b.dataset.id));
@@ -1961,7 +1961,7 @@ function resultGoals(){
   let h=e?`<div class="earned">+${e} ⭐ · dnes máš ⭐ ${after.day}${L.day?" / "+L.day:""}</div>`:"";
   if(!msgs.length&&L.day&&after.day<L.day) h+=`<div class="earned">Do denního cíle chybí ${L.day-after.day} ⭐</div>`;
   const n=earnedIn(S.topic.id),lv=levelFor(n);
-  h+=`<div class="mres">${medalHTML(lv)}<span>${lv&&levelFor(n-e)<lv?"Nová medaile! ":"Medaile za cvičení: "}⭐ ${n}<br>${lv<3?`Do ${MEDAL2[lv+1]} ${MEDAL[lv+1]} chybí ⭐ ${LEVELS[lv]-n}`:"Máš zlato!"}</span></div>`;
+  h+=`<div class="mres">${medalsHTML(n)}<span>${lv&&levelFor(n-e)<lv?"Nová medaile! ":"Medaile za cvičení: "}⭐ ${n}<br>${lv<3?`Do ${MEDAL2[lv+1]} ${MEDAL[lv+1]} chybí ⭐ ${LEVELS[lv]-n}`:"Máš zlato!"}</span></div>`;
   return h+msgs.map(m=>`<div class="goalmsg pop">${m}</div>`).join("");
 }
 function renderResult(){

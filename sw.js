@@ -1,5 +1,5 @@
 // Offline provoz: při každé nové verzi aplikace zvyšte VERSION zde i APP_VERSION v index.html.
-const VERSION = "v2.5.1";
+const VERSION = "v2.5.2";
 const CACHE = "procvicovani-" + VERSION;
 const FILES = ["./", "./index.html", "./manifest.webmanifest",
   "./fonts/nunito-latin-wght-normal.woff2", "./fonts/nunito-latin-ext-wght-normal.woff2",
